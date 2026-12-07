@@ -1,0 +1,13 @@
+{
+  "name": "mini-trip-booking",
+  "version": "1.0.0",
+  "description": "Mini Trip Booking application with Express and Vanilla JS",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
