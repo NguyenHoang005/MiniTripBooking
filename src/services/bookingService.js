@@ -7,7 +7,7 @@ class AppError extends Error {
     this.statusCode = statusCode;
   }
 }
-
+//chuyển đổi chữ hoa thường để lọc không phân biệt dấu
 function normalizeText(str) {
   return str
     .normalize('NFD')
@@ -17,17 +17,19 @@ function normalizeText(str) {
     .toLowerCase();
 }
 
+// Chỉ lấy phần điểm đến sau dấu '-' để tránh lọc nhầm sang điểm đi 
 function getDestination(route) {
   const dashIndex = route.indexOf('-');
   if (dashIndex === -1) return '';
-  return normalizeText(route.slice(dashIndex + 1));
+  return normalizeText(route.slice(dashIndex + 1)); // lấy phía sau dấu -
 }
 
 function getRides(to) {
-  const keyword = typeof to === 'string' ? normalizeText(to) : '';
+  const keyword = typeof to === 'string' ? normalizeText(to) : '';//kiểm tra xem có phải string không rồi lấy chuỗi
   const rides = keyword
     ? store.rides.filter((ride) => getDestination(ride.route).includes(keyword))
     : store.rides;
+
 
   return rides.map((ride) => ({ ...ride }));
 }
@@ -39,6 +41,7 @@ function createBooking(payload, idempotencyKey) {
 
   const { rideId, customerName, seats } = payload;
 
+  // 1. Validate 
   if (typeof customerName !== 'string' || customerName.trim().length === 0) {
     throw new AppError('Tên khách hàng không được để trống', 400);
   }
@@ -64,6 +67,7 @@ function createBooking(payload, idempotencyKey) {
     return { ...cached.booking };
   }
 
+  // 3. Kiểm tra chuyến xe tồn tại và còn đủ ghế
   const ride = store.rides.find((r) => r.id === normalizedRideId);
   if (!ride) {
     throw new AppError(`Không tìm thấy chuyến xe ${normalizedRideId}`, 404);
@@ -73,6 +77,7 @@ function createBooking(payload, idempotencyKey) {
     throw new AppError('Chuyến xe không đủ ghế trống', 409);
   }
 
+  // 4. Tạo đơn và trừ ghế đồng thời
   const booking = {
     id: `BK${String(store.nextBookingNumber).padStart(2, '0')}`,
     rideId: ride.id,
@@ -106,6 +111,7 @@ function cancelBooking(bookingId) {
     throw new AppError(`Không tìm thấy đơn đặt ${bookingId}`, 404);
   }
 
+  // Chặn hủy lặp lại để tuyệt đối không hoàn ghế lần thứ 2
   if (booking.status === 'CANCELLED') {
     throw new AppError('Đơn đặt này đã bị hủy trước đó', 409);
   }

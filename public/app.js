@@ -13,7 +13,7 @@ const bookingsBody = document.getElementById('bookingsBody');
 const messageBox = document.getElementById('messageBox');
 
 let currentFilter = '';
-let isSubmitting = false;
+let isSubmitting = false; // Cờ chặn double-submit ở tầng JS song song với disable nút
 let idempotencyKey = generateIdempotencyKey();
 
 function generateIdempotencyKey() {
@@ -40,6 +40,7 @@ function clearMessage() {
   messageBox.className = 'message hidden';
 }
 
+// Helper gọi API dùng chung: parse JSON và ném Error với thông điệp từ server nếu !response.ok
 async function fetchJson(url, options = {}) {
   const response = await fetch(url, options);
   const data = await response.json().catch(() => ({}));
@@ -48,6 +49,7 @@ async function fetchJson(url, options = {}) {
   }
   return data;
 }
+
 
 function renderRidesTable(rides) {
   ridesBody.replaceChildren();
@@ -93,6 +95,7 @@ function renderRideOptions(rides) {
     rideSelect.appendChild(option);
   }
 
+  // Giữ lại chuyến đang chọn sau khi reload bảng
   if (rides.some((ride) => ride.id === previousRideId)) {
     rideSelect.value = previousRideId;
   }
@@ -135,6 +138,7 @@ function renderBookingsTable(bookings) {
     statusTd.appendChild(badge);
     tr.appendChild(statusTd);
 
+    // Chỉ hiển thị nút "Hủy đơn" khi đơn đang ở trạng thái BOOKED
     const actionTd = document.createElement('td');
     if (booking.status === 'BOOKED') {
       const cancelBtn = document.createElement('button');
@@ -154,7 +158,7 @@ function renderBookingsTable(bookings) {
 
 async function loadRides() {
   const allRides = await fetchJson('/rides');
-  renderRideOptions(allRides);
+  renderRideOptions(allRides); // Dropdown luôn hiển thị đủ các chuyến dù bảng đang lọc
 
   if (currentFilter) {
     const query = encodeURIComponent(currentFilter);
@@ -198,6 +202,7 @@ clearFilterBtn.addEventListener('click', async () => {
   }
 });
 
+// Tạo Idempotency-Key mới mỗi khi người dùng thay đổi dữ liệu form
 rideSelect.addEventListener('change', () => {
   idempotencyKey = generateIdempotencyKey();
 });
@@ -217,6 +222,7 @@ bookingForm.addEventListener('submit', async (event) => {
   submitBtn.disabled = true;
   submitBtn.textContent = 'Đang đặt...';
 
+  // Ép kiểu sang number (hoặc null nếu để trống) 
   const rawSeats = seatsInput.value.trim();
   const seats = rawSeats === '' ? null : Number(rawSeats);
 
@@ -254,7 +260,7 @@ bookingForm.addEventListener('submit', async (event) => {
 
 async function handleCancelBooking(bookingId, button) {
   clearMessage();
-  button.disabled = true;
+  button.disabled = true; // Khóa nút Hủy ngay khi bấm để tránh gửi 2 lần liên tiếp
   button.textContent = 'Đang hủy...';
 
   try {

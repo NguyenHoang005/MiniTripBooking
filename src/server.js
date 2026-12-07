@@ -6,9 +6,11 @@ const { AppError } = bookingService;
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Parse JSON request body 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
+//gọi bookingService và trả JSON 
 app.get('/rides', (req, res) => {
   const rides = bookingService.getRides(req.query.to);
   res.status(200).json(rides);
@@ -30,6 +32,7 @@ app.patch('/bookings/:id/cancel', (req, res) => {
   res.status(200).json(booking);
 });
 
+// Error middleware 
 app.use((err, req, res, next) => {
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
     return res.status(400).json({ error: 'JSON body không hợp lệ' });
