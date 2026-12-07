@@ -8,14 +8,23 @@ class AppError extends Error {
   }
 }
 
+function normalizeText(str) {
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .trim()
+    .toLowerCase();
+}
+
 function getDestination(route) {
   const dashIndex = route.indexOf('-');
   if (dashIndex === -1) return '';
-  return route.slice(dashIndex + 1).trim().toLowerCase();
+  return normalizeText(route.slice(dashIndex + 1));
 }
 
 function getRides(to) {
-  const keyword = typeof to === 'string' ? to.trim().toLowerCase() : '';
+  const keyword = typeof to === 'string' ? normalizeText(to) : '';
   const rides = keyword
     ? store.rides.filter((ride) => getDestination(ride.route).includes(keyword))
     : store.rides;
